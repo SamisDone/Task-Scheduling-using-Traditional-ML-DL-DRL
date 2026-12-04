@@ -1,71 +1,76 @@
-# Task Scheduling using ML, DL, and DRL
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/banner-light.svg">
+    <img alt="Task Scheduling. Classic CPU schedulers against ML, deep learning and RL." src="docs/media/banner-light.svg" width="880">
+  </picture>
+</p>
 
-This project explores various task scheduling algorithms, ranging from traditional techniques to advanced methodologies using Machine Learning (ML), Deep Learning (DL), and Deep Reinforcement Learning (DRL). The goal is to compare performance metrics such as Average Waiting Time and Average Turnaround Time across different scheduling paradigms.
+<p align="center">
+  A Jupyter notebook that runs six classic CPU scheduling algorithms on simulated workloads, then tests whether learned schedulers can do better: a Random Forest and an SVM, a neural network that picks an algorithm for each workload, and a DQN agent that picks the next task directly.
+</p>
 
-## Project Overview
+<p align="center">
+  <img alt="Python 3" src="https://img.shields.io/badge/Python-3-15181c?style=flat-square">
+  <img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-RF%20%C2%B7%20SVM-15181c?style=flat-square">
+  <img alt="TensorFlow / Keras" src="https://img.shields.io/badge/TensorFlow-Keras-15181c?style=flat-square">
+  <img alt="Jupyter" src="https://img.shields.io/badge/Jupyter-notebook-be185d?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-15181c?style=flat-square"></a>
+</p>
 
-Task scheduling is a critical aspect of operating systems and distributed systems. This project simulates a multi-tasking environment and evaluates the efficiency of several scheduling strategies.
+<p align="center">
+  <img alt="A bar chart of average waiting time over 300 test workloads, lower is better. SRTF, the ML-selected and the DL-selected algorithms tie at about 25. SJF follows at about 27, then non-preemptive priority, FCFS and preemptive priority at about 38 to 39, the DRL agent at about 47 and Round Robin with quantum 2 at about 52." src="docs/media/comparison.webp" width="880">
+</p>
 
-### Implemented Algorithms
+## Findings
 
-#### 1. Traditional Scheduling Algorithms
+- **SRTF had the lowest average waiting time** of the six classic algorithms, as theory predicts for a preemptive shortest-job policy.
+- **The learned algorithm selectors matched SRTF and did not beat it.** The Random Forest, the SVM and the neural network all reached 82.5% accuracy at picking the best algorithm for a workload. SRTF is the best choice in 165 of the 200 test workloads, so that is the same accuracy as always answering "SRTF". In the final comparison they tie with SRTF because they almost always choose it.
+- **The DQN agent did not learn a useful policy** in 200 training episodes: its score does not trend upward, and exploration was still at 37% when training stopped. It finished behind every classic algorithm except Round Robin.
 
-- **First-Come, First-Served (FCFS):** Processes are dispatched according to their arrival time.
-- **Shortest Job First (SJF):** Selects the waiting process with the smallest execution time.
-- **Shortest Remaining Time First (SRTF):** A preemptive version of SJF.
-- **Round Robin (RR):** Each process is assigned a fixed time slot (quantum) in a cyclic manner.
-- **Priority Scheduling:**
-  - Non-Preemptive
-  - Preemptive
+So on this simulated workload the classic SRTF remains the scheduler to beat. The notebook is useful as a harness for trying better features, a richer environment or longer RL training.
 
-#### 2. Machine Learning Approaches
+## What the notebook does
 
-- Uses a **Random Forest Classifier** to predict the optimal scheduling algorithm based on task characteristics (arrival time, burst time, priority).
+| Section | Content |
+|---|---|
+| Data generation | A `Task` class and a generator for random batches of tasks, each with an arrival time, burst time and priority |
+| Classic algorithms | A `Scheduler` with FCFS, SJF, SRTF, Round Robin (quantum 2), and non-preemptive and preemptive priority, reporting average waiting and turnaround time |
+| Exploratory analysis | Distributions and correlations over 2,000 generated tasks |
+| ML dataset | 500 workloads of 10 to 50 tasks. Each is summarised by six features (mean and spread of burst times, burst skew, mean priority, task count and arrival density) and labelled with the algorithm that gave the lowest waiting time |
+| Machine learning | A Random Forest with confusion matrix and feature importances, and an RBF-kernel SVM |
+| Deep learning | A Keras network (64 → 32 → softmax, with dropout) trained on the same features |
+| Reinforcement learning | `SchedulingEnv`, where the state is the burst time and priority of up to five waiting tasks and the action picks the next one to run; a DQN agent trained for 200 episodes |
+| Final comparison | All nine methods on 300 fresh workloads |
 
-#### 3. Deep Learning Approaches
+<p align="center">
+  <img alt="The DQN training score over 200 episodes. The score swings between about minus 200 and minus 750 with no upward trend." src="docs/media/dqn-training.webp" width="720">
+</p>
 
-- Implements a **Multi-Layer Perceptron (MLP)** using TensorFlow/Keras to classify and predict task outcomes and optimal scheduling paths.
+## A small worked example
 
-#### 4. Deep Reinforcement Learning (DRL)
+On one five-task batch, the classic algorithms gave:
 
-- **DQN (Deep Q-Network) Agent:** An agent trained within a custom scheduling environment (`SchedulingEnv`) to make dynamic scheduling decisions based on rewards (minimizing waiting time).
+| Algorithm | Avg. waiting | Avg. turnaround |
+|---|---|---|
+| FCFS | 9.4 | 16.6 |
+| SJF | 8.6 | 15.8 |
+| **SRTF** | **3.2** | **10.4** |
+| Round Robin (q = 2) | 6.8 | 14.0 |
+| Priority, non-preemptive | 9.4 | 16.6 |
+| Priority, preemptive | 8.2 | 15.4 |
 
-## Key Features
+## Run it
 
-- **Task Simulation:** Generates random batches of tasks with varying arrival times, burst times, and priorities.
-- **Performance Evaluation:** Provides a comparison table of average waiting time and turnaround time for all traditional algorithms.
-- **Data Visualization:** Distribution plots for arrival times, burst times, and priorities, along with training metrics for DL and DRL models.
-- **Custom Environment:** A reinforcement learning environment designed explicitly for task scheduling.
-
-## Getting Started
-
-### Prerequisites
-
-To run the notebook, ensure you have the following libraries installed:
-
-```bash
-pip install numpy pandas matplotlib seaborn scikit-learn tensorflow
+```sh
+git clone https://github.com/SamisDone/Task-Scheduling-using-Traditional-ML-DL-DRL.git
+cd Task-Scheduling-using-Traditional-ML-DL-DRL
+pip install numpy pandas matplotlib seaborn scikit-learn tensorflow jupyter
+jupyter notebook tasklab.ipynb
 ```
 
-### Running the Project
-
-1. Open the Jupyter Notebook: `tasklab.ipynb`.
-2. Run the cells sequentially to:
-   - Generate synthetic task data.
-   - Execute traditional scheduling algorithms.
-   - Perform Exploratory Data Analysis (EDA).
-   - Train and evaluate the ML/DL models.
-   - Train the DQN Agent for dynamic scheduling.
-
-## Results and Visualizations
-
-The project includes detailed visualizations:
-
-- Histograms of Task Parameters.
-- Comparison of Algorithm Efficiency.
-- Loss and Accuracy curves for the Deep Learning model.
-- Reward scores for the DQN Agent over training episodes.
+Run the cells from top to bottom. The data is generated randomly, so your numbers will differ slightly from the ones above. The notebook is saved with its outputs, so you can also read the results on GitHub without running it.
 
 ## License
 
-This project is open-source and available under the MIT License.
+[MIT](LICENSE)
